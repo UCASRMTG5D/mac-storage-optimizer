@@ -6,7 +6,16 @@ struct PhotosPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            if let p = model.photos {
+            if let p = model.photos, let reason = p.deniedReason {
+                PermissionNotice(
+                    subject: "照片图库",
+                    reason: reason,
+                    path: p.libraryURL.path,
+                    hint: "在「系统设置 › 隐私与安全性 › 文件与文件夹」中勾选 MacTidy，或点下方按钮手动选择图库。"
+                ) {
+                    Task { await model.requestPhotosAccess() }
+                }
+            } else if let p = model.photos {
                 HStack(spacing: 12) {
                     StatCard(title: "图库总大小", value: p.totalSize.bytesDescription)
                     StatCard(title: "原始文件", value: p.originalsSize.bytesDescription)

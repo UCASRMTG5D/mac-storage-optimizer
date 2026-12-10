@@ -9,8 +9,11 @@ struct MacTidyApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                .frame(minWidth: 980, minHeight: 660)
+                .frame(minWidth: 1040, minHeight: 700)
         }
-        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentMinSize)
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+        }
     }
 }

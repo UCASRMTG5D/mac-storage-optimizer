@@ -1,7 +1,36 @@
 import Foundation
 
 /// 目录体积统计，使用 st_blocks 以反映实际占用（含 APFS 压缩/克隆前口径）。
+/// 判断目录是否因隐私权限（TCC）被拒绝访问。
+enum AccessProbe {
+    /// 返回 nil 表示可读；否则给出原因描述。
+    static func unreadableReason(_ url: URL) -> String? {
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else {
+            return "路径不存在"
+        }
+        guard isDir.boolValue else { return nil }
+        do {
+            _ = try FileManager.default.contentsOfDirectory(atPath: url.path)
+            return nil
+        } catch {
+            let ns = error as NSError
+            if ns.domain == NSCocoaErrorDomain,
+               ns.code == NSFileReadNoPermissionError || ns.code == 257 {
+                return "需要授权访问"
+            }
+            return ns.localizedDescription
+        }
+    }
+}
+
 enum SizeScanner {
+    /// 统计结果是「不值得展示」还是「被拒绝」，调用方据此区分。
+    static func sizeWithAccess(_ url: URL) -> (size: Int64, denied: Bool) {
+        let denied = AccessProbe.unreadableReason(url) != nil
+        return (denied ? 0 : size(of: url), denied)
+    }
+
     static func size(of url: URL) -> Int64 {
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else { return 0 }

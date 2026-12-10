@@ -2,6 +2,8 @@ import Foundation
 
 struct PhotoLibraryReport: Sendable {
     var libraryURL: URL
+    /// 非空表示图库因隐私权限无法读取，此时各项数值无意义。
+    var deniedReason: String? = nil
     var totalSize: Int64 = 0
     var originalsSize: Int64 = 0
     var rendersSize: Int64 = 0
@@ -25,6 +27,10 @@ enum PhotosAnalyzer {
 
     static func analyze(_ library: URL, progress: @Sendable (String) -> Void) -> PhotoLibraryReport {
         var r = PhotoLibraryReport(libraryURL: library)
+        if let reason = AccessProbe.unreadableReason(library) {
+            r.deniedReason = reason
+            return r
+        }
         progress("统计图库体积")
         r.totalSize = SizeScanner.size(of: library)
         r.originalsSize = SizeScanner.size(of: library.appendingPathComponent("originals"))
