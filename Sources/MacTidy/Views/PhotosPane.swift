@@ -1,0 +1,58 @@
+import SwiftUI
+import Charts
+
+struct PhotosPane: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            if let p = model.photos {
+                HStack(spacing: 12) {
+                    StatCard(title: "图库总大小", value: p.totalSize.bytesDescription)
+                    StatCard(title: "原始文件", value: p.originalsSize.bytesDescription)
+                    StatCard(title: "渲染缓存", value: p.rendersSize.bytesDescription, tint: .blue)
+                    StatCard(title: "同步缓存", value: p.ipodCacheSize.bytesDescription, tint: .orange)
+                }
+
+                GroupBox("图库构成") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        LabeledContent("照片/视频总数", value: "\(p.assetCount)")
+                        LabeledContent("其中视频", value: "\(p.videoCount)")
+                        LabeledContent("其中实况照片", value: "\(p.livePhotoCount)")
+                        LabeledContent("回收站中（未清空）", value: "\(p.trashedCount) 项")
+                        LabeledContent("派生缩略图", value: p.derivativesSize.bytesDescription)
+                    }.padding(4)
+                }
+
+                if !p.byYear.isEmpty {
+                    GroupBox("按年份分布") {
+                        Chart {
+                            ForEach(p.byYear, id: \.year) { row in
+                                BarMark(x: .value("年份", row.year), y: .value("数量", row.count))
+                            }
+                        }
+                        .frame(height: 200)
+                        .padding(8)
+                    }
+                }
+
+                if let render = model.findings.first(where: { $0.id == "photos-renders" }) {
+                    GroupBox("可重建的缓存") {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("渲染缓存 \(render.size.bytesDescription)").font(.callout)
+                                Text("删除后照片 App 会按需重建缩略图，原始照片不受影响。")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("清理") { Task { _ = await model.clean(render) } }
+                                .disabled(model.isScanning)
+                        }.padding(4)
+                    }
+                }
+            } else {
+                Text("未找到照片图库，或尚未扫描。").foregroundStyle(.secondary)
+            }
+        }
+    }
+}
