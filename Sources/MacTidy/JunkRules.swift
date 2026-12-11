@@ -21,7 +21,8 @@ struct JunkRule: Identifiable, Sendable {
         return [URL(fileURLWithPath: p)]
     }
 
-    static let all: [JunkRule] = [
+    static let all: [JunkRule] = {
+        let base: [JunkRule] = [
         .init(id: "trash", title: "废纸篓", note: "清空后立即释放空间",
               risk: .safe, patterns: ["~/.Trash/*"], requiresSudo: false),
 
@@ -101,5 +102,15 @@ struct JunkRule: Identifiable, Sendable {
               risk: .safe,
               patterns: ["~/Pictures/Photos Library.photoslibrary/iPod Photo Cache"],
               requiresSudo: false)
-    ]
+        ]
+
+        // 照片访问关闭时，跳过所有位于 ~/Pictures 下的规则，
+        // 避免统计或删除时触碰照片图库。
+        guard PhotoAccess.isEnabled else {
+            return base.filter { rule in
+                !rule.patterns.contains { $0.contains("~/Pictures/") }
+            }
+        }
+        return base
+    }()
 }

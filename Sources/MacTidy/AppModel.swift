@@ -48,8 +48,10 @@ final class AppModel: ObservableObject {
                 ],
                 minSize: 500 * 1024 * 1024)
         }
-        progressText = "分析照片图库"
-        if let lib = resolvedLibrary() {
+        // 照片图库读取受 PhotoAccess 开关控制。
+        // 调试构建下该开关默认关闭：既不扫描 ~/Pictures，也不请求 TCC 权限。
+        if PhotoAccess.isEnabled, let lib = resolvedLibrary(), !libraryPath.isEmpty {
+            progressText = "分析照片图库"
             photos = await runOffMain { PhotosAnalyzer.analyze(lib) { _ in } }
         }
         let items = await runOffMain { LaunchItemScanner.scan() }
@@ -99,6 +101,7 @@ final class AppModel: ObservableObject {
     }
 
     private func resolvedLibrary() -> URL? {
+        guard PhotoAccess.isEnabled else { return nil }
         if !libraryPath.isEmpty {
             let u = URL(fileURLWithPath: libraryPath)
             if FileManager.default.fileExists(atPath: u.path) { return u }
@@ -107,7 +110,12 @@ final class AppModel: ObservableObject {
     }
 
     /// 让用户手动指定图库路径，绕过 TCC 对 ~/Pictures 的默认拦截。
+    /// 照片访问被关闭时直接返回，不弹出任何面板。
     func requestPhotosAccess() async {
+        guard PhotoAccess.isEnabled else {
+            lastMessage = "照片图库读取已停用（开发调试构建）"
+            return
+        }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false

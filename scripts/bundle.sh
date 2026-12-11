@@ -29,7 +29,6 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>NSDocumentsFolderUsageDescription</key><string>MacTidy 需要读取「文稿」以统计大文件与重复文件。</string>
     <key>NSDownloadsFolderUsageDescription</key><string>MacTidy 需要读取「下载」以统计大文件与重复文件。</string>
     <key>NSRemovableVolumesUsageDescription</key><string>MacTidy 需要读取外置磁盘以统计存储占用。</string>
-    <key>NSPhotoLibraryUsageDescription</key><string>MacTidy 读取照片图库的缓存体积与资产统计，不会修改或删除任何原始照片。</string>
 </dict>
 </plist>
 PLIST

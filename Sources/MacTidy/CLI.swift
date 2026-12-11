@@ -31,12 +31,15 @@ enum CLI {
             }
         }
 
-        if let lib = PhotosAnalyzer.defaultLibrary() {
+        if PhotoAccess.isEnabled, let lib = PhotosAnalyzer.defaultLibrary() {
             print("\n=== 照片图库 ===")
             let p = PhotosAnalyzer.analyze(lib) { _ in }
             print("总大小 \(p.totalSize.bytesDescription) / 原始 \(p.originalsSize.bytesDescription) / 渲染 \(p.rendersSize.bytesDescription)")
             print("资产 \(p.assetCount)，视频 \(p.videoCount)，实况 \(p.livePhotoCount)，回收站 \(p.trashedCount)")
             print(p.byYear.map { "\($0.year):\($0.count)" }.joined(separator: "  "))
+        } else if !PhotoAccess.isEnabled {
+            print("\n=== 照片图库 ===")
+            print("已停用（PhotoAccess.isEnabled == false）")
         }
 
         print("\n=== 启动项残留 ===")

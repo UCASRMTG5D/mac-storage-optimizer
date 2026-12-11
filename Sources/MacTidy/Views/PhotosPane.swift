@@ -6,7 +6,9 @@ struct PhotosPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            if let p = model.photos, let reason = p.deniedReason {
+            if !PhotoAccess.isEnabled {
+                disabledState
+            } else if let p = model.photos, let reason = p.deniedReason {
                 PermissionNotice(
                     subject: "照片图库",
                     reason: reason,
@@ -60,8 +62,37 @@ struct PhotosPane: View {
                     }
                 }
             } else {
-                Text("未找到照片图库，或尚未扫描。").foregroundStyle(.secondary)
+                VStack(alignment: .center, spacing: 12) {
+                    Text("尚未读取照片图库").foregroundStyle(.secondary)
+                    Button("选择图库…") {
+                        Task { await model.requestPhotosAccess() }
+                    }
+                    .controlSize(.small)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             }
         }
+    }
+
+    /// 照片访问关闭时的占位说明。
+    private var disabledState: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "photo.on.rectangle.angled")
+                    .font(.system(size: 15))
+                    .foregroundStyle(.secondary)
+                Text("照片图库读取已停用")
+                    .font(.system(size: 13, weight: .semibold))
+            }
+            Text(PhotoAccess.disabledExplanation)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.secondary.opacity(0.25)))
     }
 }

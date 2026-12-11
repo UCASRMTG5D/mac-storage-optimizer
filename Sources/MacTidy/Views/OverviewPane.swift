@@ -58,7 +58,9 @@ struct OverviewPane: View {
                     LabeledContent("仅安全项", value: reclaimable.bytesDescription)
                     LabeledContent("需确认项", value: review.bytesDescription)
                     LabeledContent("大文件 (>500MB)", value: "\(model.largeFiles.count) 个")
-                    if let p = model.photos {
+                    if !PhotoAccess.isEnabled {
+                        LabeledContent("照片图库", value: "已停用")
+                    } else if let p = model.photos {
                         if let reason = p.deniedReason {
                             LabeledContent("照片图库", value: reason)
                         } else {
