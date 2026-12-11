@@ -12,8 +12,8 @@ macOS 存储空间分析工具。原生 SwiftUI 应用，只读扫描优先，�
 | 可清理项 | 缓存、日志、废纸篓、Xcode 产物、包管理器缓存、照片图库缓存等，按风险分级 |
 | 大文件 | 递归列出超过 500MB 的文件，按体积降序，可在访达中定位 |
 | 重复文件 | 同大小 + 首尾各 64KB MD5 比对，按可回收体积排序 |
-| 照片图库 | 读取 `Photos.sqlite` 统计资产数、视频/实况占比、按年份分布、可重建缓存 |
-| 启动项残留 | 检查 LaunchAgents/LaunchDaemons 的 plist 所指向的可执行文件是否仍存在 |
+| 照片图库 | 读取 `Photos.sqlite` 统计资产数、视频/实况占比、按年份分布、可重建缓存（开发构建默认关闭，见下） |
+| 启动项残留 | 检查 LaunchAgents/LaunchDaemons 的 plist 所指向的可执行文件是否仍存在，可勾选后删除 |
 
 ## 构建
 
@@ -61,10 +61,17 @@ swift run MacTidy --scan --large  # 额外列出 >1GB 的大文件
 
 ## 隐私权限
 
-macOS 对 `~/Pictures`、`~/Desktop`、`~/Documents`、`~/Downloads` 有 TCC 保护。首次运行如果看到「需要授权访问」：
+**照片图库访问默认关闭。** `PhotoAccess.isEnabled` 在代码中是写死的 `false`，编译进应用的 Info.plist 也已移除 `NSPhotoLibraryUsageDescription`，entitlements 中没有照片条目。因此正常运行不会触碰 `~/Pictures`，也不会弹出照片授权框——测试中直接点「不允许」即可，应用会照常工作，只是照片面板显示「照片图库读取已停用」。
 
-1. 点「打开隐私设置」，在「文件与文件夹」里勾选 MacTidy；
-2. 或直接点「选择图库…」，手动选中 `.photoslibrary`——这条路径经 NSOpenPanel 授权，一定可用，且会被记住。
+需要重新启用时（仅用于本地调试），用环境变量临时打开：
+
+```bash
+MACTIDY_PHOTO_ACCESS=1 open -a MacTidy
+```
+
+macOS 对 `~/Desktop`、`~/Documents`、`~/Downloads` 仍有 TCC 保护。首次扫描时系统会逐个询问，全部选「不允许」也不影响其它功能，只是对应目录里的文件不会被计入大文件列表。
+
+**启动项的删除需要管理员授权。** `/Library/LaunchDaemons` 与 `/Library/LaunchAgents` 属于 `root:wheel`，普通用户无权删除。应用通过 AppleScript 的 `do shell script ... with administrator privileges` 请求系统授权面板，密码由系统接收，不经过应用本身。一次批量删除会合并成**一条**脚本，只需输入一次密码，而不是每项弹一次框。`~/Library/LaunchAgents` 下的项属于当前用户，直接删除无需授权。
 
 由于本项目用 ad-hoc 签名分发，TCC 授权在重新构建后可能失效，重新授权一次即可。
 
@@ -89,7 +96,9 @@ Sources/MacTidy/
 ├── JunkRules.swift         清理规则表
 ├── Scanner.swift           体积统计、清理、查重
 ├── PhotosAnalyzer.swift    照片图库解析
+├── PhotoAccess.swift       照片访问开关（默认关闭）
 ├── ShutdownItems.swift     启动项残留检测
+├── LaunchItemRemover.swift 启动项删除与提权
 ├── MD5.swift               摘要
 ├── CLI.swift               无界面报告
 └── Views/                  SwiftUI 界面
